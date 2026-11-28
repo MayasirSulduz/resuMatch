@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --sh: 124, 92, 230; }
+
+body {
+  @apply font-sans text-ink antialiased;
+  background: radial-gradient(1200px 600px at 10% -10%, #E9E1FF 0%, transparent 60%),
+              radial-gradient(900px 500px at 100% 100%, #FFE7DA 0%, transparent 55%), #F3F0FB;
+  min-height: 100vh;
+}
+
+/* ---------- Claymorphic surface system ---------- */
+@layer components {
+  .clay {
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+      9px 9px 20px -4px rgba(var(--sh), 0.36),
+      -7px -7px 16px rgba(255, 255, 255, 0.92),
+      inset 3px 3px 7px rgba(255, 255, 255, 0.7),
+      inset -4px -4px 10px rgba(var(--sh), 0.2);
+  }
+  .clay-sm { border-radius: 18px; box-shadow:
+      5px 5px 12px -3px rgba(var(--sh), 0.34), -4px -4px 10px rgba(255,255,255,0.9),
+      inset 2px 2px 5px rgba(255,255,255,0.7), inset -3px -3px 6px rgba(var(--sh), 0.18); }
+  .clay-lav   { --sh: 124, 92, 230; @apply bg-lav-200; }
+  .clay-mint  { --sh: 40, 170, 110; @apply bg-mint-200; }
+  .clay-peach { --sh: 230, 120, 70; @apply bg-peach-200; }
+  .clay-sky   { --sh: 60, 130, 220; @apply bg-sky-200; }
+  .clay-white { --sh: 140, 120, 200; background: #FBFAFF; }
+  .clay-soft  { --sh: 124, 92, 230; @apply bg-lav-100; }
+  .clay-coral { --sh: 220, 70, 50; background: linear-gradient(180deg, #FF8E7F 0%, #F4604F 100%); @apply text-white; }
+
+  .clay-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition-all duration-150
+           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-600
+           disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .clay-btn:hover { transform: translateY(-1px); }
+  .clay-btn:active { transform: translateY(1px); box-shadow:
+      2px 2px 6px -2px rgba(var(--sh), 0.4), inset 3px 3px 7px rgba(var(--sh), 0.25), inset -2px -2px 5px rgba(255,255,255,0.4); }
+
+  .clay-inset {
+    @apply rounded-2xl border border-white/70 bg-lav-100 px-4 py-3 text-sm font-medium text-ink outline-none transition;
+    box-shadow: inset 4px 4px 9px rgba(124, 92, 230, 0.22), inset -4px -4px 9px rgba(255, 255, 255, 0.95);
+  }
+  .clay-inset::placeholder { @apply text-ink-mute/70; }
+  .clay-inset:focus { box-shadow: inset 4px 4px 9px rgba(124, 92, 230, 0.22), inset -4px -4px 9px rgba(255,255,255,0.95), 0 0 0 3px rgba(139, 108, 239, 0.35); }
+
+  .clay-nav { @apply flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-ink transition-all duration-150 bg-lav-100; --sh: 124, 92, 230;
+    box-shadow: 5px 5px 11px -3px rgba(var(--sh), 0.35), -4px -4px 9px rgba(255,255,255,0.85), inset 2px 2px 4px rgba(255,255,255,0.75), inset -2px -3px 6px rgba(var(--sh), 0.16); }
+  .clay-nav:hover { transform: translateY(-1px); }
+  .clay-nav-active { --sh: 220, 70, 50; background: linear-gradient(180deg, #FF8E7F 0%, #F4604F 100%); @apply text-white; text-shadow: 0 1px 2px rgba(150, 30, 20, 0.35); }
+
+  .badge { @apply inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold; box-shadow: inset 1px 1px 2px rgba(255,255,255,0.7), inset -1px -2px 3px rgba(0,0,0,0.08), 2px 2px 5px rgba(0,0,0,0.06); }
+}
+
+:focus-visible { outline: 2px solid #6D4DDB; outline-offset: 2px; }
+.scroll-clay::-webkit-scrollbar { width: 10px; }
+.scroll-clay::-webkit-scrollbar-thumb { background: #CABCF7; border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
