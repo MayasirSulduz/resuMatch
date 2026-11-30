@@ -20,7 +20,8 @@ resumatch/
 | Jooble API key *(recommended for India)* | https://in.jooble.org/api/about → fill the form; key arrives by email | Job search |
 | *(none)* | Arbeitnow and Remotive need no key | Job search (Europe + remote jobs) |
 | Adzuna *(optional)* | https://developer.adzuna.com | Job search. The free key is only a 25-call test; full access needs a card and a paid plan |
-| Google OAuth client ID *(optional)* | Google Cloud Console → Credentials → OAuth client (Web). Add `http://localhost:3000` as an authorised JavaScript origin | "Continue with Google" |
+| Google OAuth client ID *(optional)* | Google Cloud Console → Credentials → OAuth client (Web). Add `http://localhost:3000` as an authorised JavaScript origin | "Continue with Google". Set `GOOGLE_CLIENT_ID` in `backend/.env` and restart the API |
+| SMTP *(optional, for password reset)* | Gmail app password, Resend, or any SMTP host | Forgot-password OTP emails. Set `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASS`, and optional `SMTP_FROM`. In local development without SMTP, the code is printed in the backend terminal |
 
 ## 2. Run the backend
 ```bash
@@ -52,7 +53,7 @@ Free-tier limits: free AI plans cap requests per minute and per day. The app spa
 Privacy: free tiers may use your prompts to improve the provider's models, and your resume is sent in those prompts. Read each provider's current data terms, or use a paid plan if that matters to you.
 
 ## Pages
-- **Login**: email + password, Google (optional), sign up
+- **Login**: email + password, Google, sign up, forgot password (email OTP)
 - **Dashboard**: stats, jobs-over-time chart, status donut, recent activity, "Search now"
 - **Matching jobs**: scored jobs, editable tailored resume, PDF download, apply/dismiss
 - **Jobs in market**: live search; "Tailor my resume" for any job
@@ -83,4 +84,4 @@ Set `JOB_SOURCES=jooble,arbeitnow` (for example) to choose sources, or leave it 
 - Adzuna returns a **preview** of each description, not the full text. Scoring and tailoring work from that preview.
 - The cron runs inside the Express process, so the backend must stay running (a VPS, Railway, Render, Fly.io). Serverless hosts will not fire it; use their scheduler to call a route instead.
 - Production: host frontend and backend on the same parent domain if you can. If they are on different sites, the auth cookie uses `SameSite=None; Secure` (already handled when `NODE_ENV=production`, HTTPS required). Set `FRONTEND_URL` on the backend and `NEXT_PUBLIC_API_URL` on the frontend.
-- Not included yet: forgot-password emails, dark mode, voice interviews.
+- Not included yet: dark mode, voice interviews.

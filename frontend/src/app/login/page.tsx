@@ -6,26 +6,64 @@ import { Clock, FileText, MessagesSquare } from 'lucide-react';
 import { api, errMsg } from '@/lib/api';
 import { Button, ErrorNote, Field } from '@/components/ui';
 
-const GOOGLE_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
+  const [otpSent, setOtpSent] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState('');
 
-  useEffect(() => { api('/auth/me').then(() => router.replace('/dashboard')).catch(() => {}); }, [router]);
+  useEffect(() => {
+    api<{ user: unknown; googleClientId: string | null }>('/auth/session')
+      .then((s) => {
+        if (s.user) router.replace('/dashboard');
+        if (s.googleClientId) setGoogleClientId(s.googleClientId);
+      })
+      .catch(() => {});
+  }, [router]);
+
+  function switchMode(next: 'login' | 'signup' | 'forgot') {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+    setOtpSent(false);
+    setOtp('');
+    setPassword('');
+    setConfirm('');
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setNotice(null);
     try {
-      await api(mode === 'login' ? '/auth/login' : '/auth/signup', { body: mode === 'login' ? { email, password } : { name, email, password } });
-      router.replace('/dashboard');
-    } catch (err) { setError(errMsg(err)); setBusy(false); }
+      if (mode === 'forgot') {
+        if (!otpSent) {
+          await api('/auth/forgot-password', { body: { email } });
+          setOtpSent(true);
+          setNotice('If that email is registered, we sent a 6-digit code. It expires in 10 minutes.');
+        } else {
+          if (password !== confirm) throw new Error('Passwords do not match');
+          await api('/auth/reset-password', { body: { email, otp, password } });
+          router.replace('/dashboard');
+          return;
+        }
+      } else {
+        await api(mode === 'login' ? '/auth/login' : '/auth/signup', {
+          body: mode === 'login' ? { email, password } : { name, email, password },
+        });
+        router.replace('/dashboard');
+        return;
+      }
+    } catch (err) { setError(errMsg(err)); }
+    setBusy(false);
   }
 
   async function google(credential?: string) {
@@ -39,6 +77,13 @@ export default function LoginPage() {
     { icon: FileText, tone: 'peach', text: 'Tailors your resume to each job' },
     { icon: MessagesSquare, tone: 'sky', text: 'Practice the interview before you apply' },
   ] as const;
+
+  const heading = mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back';
+  const sub = mode === 'signup'
+    ? 'It takes a minute to set up.'
+    : mode === 'forgot'
+      ? (otpSent ? 'Enter the code we emailed you, then choose a new password.' : 'Enter the email on your account. We will send a one-time code.')
+      : 'Sign in with Google or your email.';
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4 sm:p-8">
@@ -62,40 +107,94 @@ export default function LoginPage() {
         </section>
 
         <section className="p-8 sm:p-12">
-          <div className="clay clay-soft mb-8 grid grid-cols-2 gap-1 !rounded-2xl p-1.5" role="tablist">
-            {(['login', 'signup'] as const).map((m) => (
-              <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(null); }}
-                className={`rounded-xl py-2.5 text-sm font-bold transition ${mode === m ? 'clay-coral clay-sm' : 'text-ink-soft'}`}>
-                {m === 'login' ? 'Sign in' : 'Create account'}
-              </button>
-            ))}
-          </div>
+          {mode !== 'forgot' && (
+            <div className="clay clay-soft mb-8 grid grid-cols-2 gap-1 !rounded-2xl p-1.5" role="tablist">
+              {(['login', 'signup'] as const).map((m) => (
+                <button key={m} role="tab" aria-selected={mode === m} onClick={() => switchMode(m)}
+                  className={`rounded-xl py-2.5 text-sm font-bold transition ${mode === m ? 'clay-coral clay-sm' : 'text-ink-soft'}`}>
+                  {m === 'login' ? 'Sign in' : 'Create account'}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <h2 className="mb-1 text-2xl font-extrabold">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="mb-6 text-sm font-medium text-ink-soft">{mode === 'login' ? 'Sign in to see your latest matches.' : 'It takes a minute to set up.'}</p>
+          <h2 className="mb-1 text-2xl font-extrabold">{heading}</h2>
+          <p className="mb-6 text-sm font-medium text-ink-soft">{sub}</p>
+
+          {mode !== 'forgot' && googleClientId && (
+            <>
+              <div className="mb-2 flex justify-center">
+                <GoogleOAuthProvider clientId={googleClientId}>
+                  <GoogleLogin onSuccess={(r) => google(r.credential)} onError={() => setError('Google sign-in failed')}
+                    shape="pill" text="continue_with" width="320" />
+                </GoogleOAuthProvider>
+              </div>
+              <div className="my-6 flex items-center gap-3 text-xs font-bold text-ink-mute"><span className="h-px flex-1 bg-lav-300" />or email<span className="h-px flex-1 bg-lav-300" /></div>
+            </>
+          )}
 
           <form onSubmit={submit} className="space-y-4">
             {mode === 'signup' && (
               <Field label="Full name"><input className="clay-inset w-full" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" placeholder="Asha Rao" /></Field>
             )}
-            <Field label="Email"><input type="email" className="clay-inset w-full" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="you@example.com" /></Field>
-            <Field label="Password" hint={mode === 'signup' ? 'At least 8 characters' : undefined}>
-              <input type="password" className="clay-inset w-full" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="••••••••" />
+            <Field label="Email">
+              <input type="email" className="clay-inset w-full" value={email} onChange={(e) => setEmail(e.target.value)}
+                required autoComplete="email" placeholder="you@example.com" readOnly={mode === 'forgot' && otpSent} />
             </Field>
+            {mode !== 'forgot' && (
+              <Field label="Password" hint={mode === 'signup' ? 'At least 8 characters' : undefined}>
+                <input type="password" className="clay-inset w-full" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'signup' ? 8 : 1}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="••••••••" />
+              </Field>
+            )}
+            {mode === 'login' && (
+              <div className="-mt-2 text-right">
+                <button type="button" onClick={() => switchMode('forgot')} className="text-sm font-bold text-lav-700 hover:underline">
+                  Forgot password?
+                </button>
+              </div>
+            )}
+            {mode === 'forgot' && otpSent && (
+              <>
+                <Field label="Code from email">
+                  <input className="clay-inset w-full tracking-[0.4em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    required inputMode="numeric" autoComplete="one-time-code" placeholder="000000" minLength={6} maxLength={6} />
+                </Field>
+                <Field label="New password" hint="At least 8 characters">
+                  <input type="password" className="clay-inset w-full" value={password} onChange={(e) => setPassword(e.target.value)}
+                    required minLength={8} autoComplete="new-password" placeholder="••••••••" />
+                </Field>
+                <Field label="Confirm password">
+                  <input type="password" className="clay-inset w-full" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+                    required minLength={8} autoComplete="new-password" placeholder="••••••••" />
+                </Field>
+              </>
+            )}
+            {notice && <p className="rounded-2xl bg-mint-200/80 px-4 py-3 text-sm font-semibold text-mint-700">{notice}</p>}
             <ErrorNote message={error} />
-            <Button type="submit" loading={busy} className="w-full !py-3.5 text-base">{mode === 'login' ? 'Sign in' : 'Create account'}</Button>
+            <Button type="submit" loading={busy} className="w-full !py-3.5 text-base">
+              {mode === 'signup' ? 'Create account' : mode === 'forgot' ? (otpSent ? 'Reset password' : 'Send code') : 'Sign in'}
+            </Button>
           </form>
 
-          {GOOGLE_ID && (
-            <>
-              <div className="my-6 flex items-center gap-3 text-xs font-bold text-ink-mute"><span className="h-px flex-1 bg-lav-300" />or<span className="h-px flex-1 bg-lav-300" /></div>
-              <div className="flex justify-center">
-                <GoogleOAuthProvider clientId={GOOGLE_ID}>
-                  <GoogleLogin onSuccess={(r) => google(r.credential)} onError={() => setError('Google sign-in failed')} shape="pill" width="320" />
-                </GoogleOAuthProvider>
-              </div>
-            </>
+          {mode === 'forgot' && (
+            <div className="mt-5 flex flex-col items-center gap-2">
+              {otpSent && (
+                <button type="button" disabled={busy} onClick={async () => {
+                  setBusy(true); setError(null); setNotice(null);
+                  try {
+                    await api('/auth/forgot-password', { body: { email } });
+                    setNotice('If that email is registered, we sent a new code.');
+                  } catch (err) { setError(errMsg(err)); }
+                  setBusy(false);
+                }} className="text-sm font-bold text-lav-700 hover:underline">
+                  Resend code
+                </button>
+              )}
+              <button type="button" onClick={() => switchMode('login')} className="text-sm font-bold text-ink-soft hover:underline">
+                Back to sign in
+              </button>
+            </div>
           )}
         </section>
       </div>

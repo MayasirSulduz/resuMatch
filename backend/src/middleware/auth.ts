@@ -11,14 +11,19 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export function readUserId(req: Request): string | null {
   const token = req.cookies?.token;
-  if (!token) return res.status(401).json({ error: 'Not signed in' });
+  if (!token) return null;
   try {
-    const payload = jwt.verify(token, config.jwtSecret) as { sub: string };
-    req.userId = payload.sub;
-    next();
+    return (jwt.verify(token, config.jwtSecret) as { sub: string }).sub;
   } catch {
-    res.status(401).json({ error: 'Session expired. Please sign in again.' });
+    return null;
   }
+}
+
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const id = readUserId(req);
+  if (!id) return res.status(401).json({ error: req.cookies?.token ? 'Session expired. Please sign in again.' : 'Not signed in' });
+  req.userId = id;
+  next();
 }

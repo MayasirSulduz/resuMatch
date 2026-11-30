@@ -24,6 +24,11 @@ export const config = {
   adzunaKey: process.env.ADZUNA_APP_KEY || '',
   adzunaCountry: process.env.ADZUNA_COUNTRY || 'in',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  smtpHost: process.env.SMTP_HOST || '',
+  smtpPort: Number(process.env.SMTP_PORT || 587),
+  smtpUser: process.env.SMTP_USER || '',
+  smtpPass: process.env.SMTP_PASS || '',
+  smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || 'Resumatch <noreply@localhost>',
   joobleKey: process.env.JOOBLE_API_KEY || '',
   joobleHost: process.env.JOOBLE_HOST || 'in.jooble.org', // use the Jooble site you requested the key from
   joobleMaxPerDay: Number(process.env.JOOBLE_MAX_CALLS_PER_DAY || 10),
