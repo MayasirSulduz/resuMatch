@@ -7,6 +7,7 @@ import { searchJobs } from '../services/jobSources';
 import { scoreMatch } from '../services/ai';
 import { resumeToPdf } from '../services/pdf';
 import { isSyncing, logActivity, syncForUser, tailorForUserJob, upsertJob } from '../services/sync';
+import { marketSearchLimit, pdfLimit, scoreAndTailorLimit, searchNowLimit, tailorLimit } from '../middleware/limits';
 
 export const jobsRouter = Router();
 jobsRouter.use(requireAuth);
@@ -40,7 +41,7 @@ jobsRouter.get('/matches/:id', asyncHandler(async (req, res) => {
   res.json(rows[0]);
 }));
 
-jobsRouter.post('/matches/:id/tailor', asyncHandler(async (req, res) => {
+jobsRouter.post('/matches/:id/tailor', tailorLimit, asyncHandler(async (req, res) => {
   const own = await query('SELECT 1 FROM user_jobs WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
   if (!own.rowCount) throw new HttpError(404, 'Job not found');
   await tailorForUserJob(req.params.id);
@@ -63,7 +64,7 @@ jobsRouter.patch('/matches/:id', asyncHandler(async (req, res) => {
   res.json({ ok: true, status: rows[0].status });
 }));
 
-jobsRouter.get('/matches/:id/resume.pdf', asyncHandler(async (req, res) => {
+jobsRouter.get('/matches/:id/resume.pdf', pdfLimit, asyncHandler(async (req, res) => {
   const { rows } = await query(
     `SELECT uj.tailored_resume, j.title, j.company FROM user_jobs uj JOIN jobs j ON j.id=uj.job_id WHERE uj.id=$1 AND uj.user_id=$2`,
     [req.params.id, req.userId],
@@ -76,7 +77,7 @@ jobsRouter.get('/matches/:id/resume.pdf', asyncHandler(async (req, res) => {
 }));
 
 // ---- Market ---------------------------------------------------------------
-jobsRouter.get('/market', asyncHandler(async (req, res) => {
+jobsRouter.get('/market', marketSearchLimit, asyncHandler(async (req, res) => {
   const q = z.object({
     q: z.string().max(100).default(''), where: z.string().max(100).default(''),
     page: z.coerce.number().int().min(1).max(50).default(1),
@@ -100,7 +101,7 @@ const rawJobSchema = z.object({
   contractTime: z.string().nullable(), category: z.string().nullable(), postedAt: z.string().nullable(),
 });
 
-jobsRouter.post('/market/track', asyncHandler(async (req, res) => {
+jobsRouter.post('/market/track', scoreAndTailorLimit, asyncHandler(async (req, res) => {
   const job = rawJobSchema.parse(req.body);
   const jobId = await upsertJob(job);
   const existing = await query('SELECT id FROM user_jobs WHERE user_id=$1 AND job_id=$2', [req.userId, jobId]);
@@ -121,7 +122,7 @@ jobsRouter.post('/market/track', asyncHandler(async (req, res) => {
 }));
 
 // ---- Manual "search now" --------------------------------------------------
-jobsRouter.post('/search-now', asyncHandler(async (req, res) => {
+jobsRouter.post('/search-now', searchNowLimit, asyncHandler(async (req, res) => {
   if (isSyncing(req.userId!)) return res.json({ started: false, running: true });
   syncForUser(req.userId!).catch((e) => console.error('[search-now]', e.message));
   res.status(202).json({ started: true, running: true });

@@ -1,6 +1,6 @@
 'use client';
 import { ChangeEvent, useEffect, useState } from 'react';
-import { CheckCircle2, FileUp, LogOut, Save } from 'lucide-react';
+import { CheckCircle2, FileUp, LogOut, Save, Trash2 } from 'lucide-react';
 import { api, errMsg } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/format';
@@ -18,6 +18,12 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const deleteAccount = async () => {
+    if (!window.confirm('Delete your account and all of its resumes, saved jobs, applications, and interview sessions? This cannot be undone.')) return;
+    await api('/profile/account', { method: 'DELETE', body: { confirm: 'DELETE' } });
+    window.location.assign('/login');
+  };
 
   const load = async () => { const d = await api<Profile>('/profile'); setP(d); setC(d.criteria); };
   useEffect(() => { load().catch((e) => setError(errMsg(e))); }, []);
@@ -140,6 +146,11 @@ export default function SettingsPage() {
             <Button tone="soft" onClick={logout}><LogOut className="h-4 w-4" /> Sign out</Button>
           </div>
           <p className="mt-3 text-sm font-medium text-ink-soft">{user.email}</p>
+          <div className="mt-6 border-t border-sky-200 pt-5">
+            <h3 className="text-base font-extrabold text-coral-700">Delete account</h3>
+            <p className="mt-1 text-sm font-medium text-ink-soft">Permanently deletes your resume, criteria, tracked jobs, activity, and interview sessions.</p>
+            <Button tone="peach" className="mt-3" loading={busy === 'delete'} onClick={() => run('delete', '', deleteAccount)}><Trash2 className="h-4 w-4" /> Delete account</Button>
+          </div>
         </Card>
       </div>
     </>

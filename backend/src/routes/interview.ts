@@ -4,6 +4,7 @@ import { query } from '../db';
 import { requireAuth } from '../middleware/auth';
 import { asyncHandler, HttpError } from '../middleware/errors';
 import { ChatMsg, interviewTurn } from '../services/ai';
+import { interviewLimit } from '../middleware/limits';
 
 export const interviewRouter = Router();
 interviewRouter.use(requireAuth);
@@ -28,7 +29,7 @@ async function context(userId: string, userJobId: string | null) {
   return { resume, company: j?.company as string | undefined, jobDescription: j?.description as string | undefined };
 }
 
-interviewRouter.post('/sessions', asyncHandler(async (req, res) => {
+interviewRouter.post('/sessions', interviewLimit, asyncHandler(async (req, res) => {
   const body = z.object({ userJobId: z.string().uuid().nullable().optional(), roleTitle: z.string().trim().max(100).optional() }).parse(req.body);
   let roleTitle = body.roleTitle;
   if (body.userJobId) {
@@ -46,7 +47,7 @@ interviewRouter.post('/sessions', asyncHandler(async (req, res) => {
   res.status(201).json(rows[0]);
 }));
 
-interviewRouter.post('/sessions/:id/message', asyncHandler(async (req, res) => {
+interviewRouter.post('/sessions/:id/message', interviewLimit, asyncHandler(async (req, res) => {
   const { message } = z.object({ message: z.string().trim().min(1).max(4000) }).parse(req.body);
   const { rows } = await query('SELECT role_title, user_job_id, messages FROM interview_sessions WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
   const s = rows[0];

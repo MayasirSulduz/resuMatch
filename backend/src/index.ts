@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import cron from 'node-cron';
 import { config } from './config';
 import { errorHandler } from './middleware/errors';
+import { csrfProtection, csrfToken } from './middleware/csrf';
 import { authRouter } from './routes/auth';
 import { profileRouter } from './routes/profile';
 import { jobsRouter } from './routes/jobs';
@@ -23,6 +24,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/auth/csrf', csrfToken);
+app.use(csrfProtection);
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 60 }), authRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/jobs', jobsRouter);

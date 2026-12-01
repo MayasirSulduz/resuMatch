@@ -6,17 +6,35 @@ export class ApiError extends Error {
 
 type Opts = { method?: string; body?: unknown; form?: FormData };
 
+const csrfPath = '/auth/csrf';
+let csrfToken: string | null = null;
+
+async function getCsrfToken() {
+  if (csrfToken) return csrfToken;
+  const res = await fetch(BASE + csrfPath, { credentials: 'include' });
+  if (!res.ok) throw new ApiError('Could not start a secure request. Refresh the page and try again.', res.status);
+  const data = await res.json();
+  csrfToken = data.token;
+  return csrfToken;
+}
+
 export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
+  const method = opts.method ?? (opts.body || opts.form ? 'POST' : 'GET');
+  const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+  const headers: Record<string, string> = {};
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  if (mutating) headers['X-CSRF-Token'] = await getCsrfToken();
   const res = await fetch(BASE + path, {
-    method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'),
+    method,
     credentials: 'include',
-    headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: opts.form ?? (opts.body ? JSON.stringify(opts.body) : undefined),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
   }
+  if (res.status === 204) return undefined as T;
   return res.json();
 }
 

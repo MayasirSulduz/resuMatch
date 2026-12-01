@@ -52,6 +52,13 @@ Open http://localhost:3000, create an account, then **Settings**: upload your re
 Free-tier limits: free AI plans cap requests per minute and per day. The app spaces out its AI calls (`AI_MIN_INTERVAL_MS`) and retries on 429 errors. If you hit daily limits, lower `MAX_SCORE_PER_RUN` / `MAX_TAILOR_PER_RUN`. Check your current limits in Google AI Studio or the Mistral console.
 Privacy: free tiers may use your prompts to improve the provider's models, and your resume is sent in those prompts. Read each provider's current data terms, or use a paid plan if that matters to you.
 
+## Security
+- Keep credentials only in ignored environment files. Never commit `backend/.env`, `frontend/.env.local`, or Google OAuth client-secret downloads.
+- The API uses a CSRF token for every state-changing request, including sign-in and account changes. The frontend handles this automatically.
+- AI-heavy actions have per-user rate limits. Their responses include standard `RateLimit-*` headers when a limit applies.
+- Resume uploads accept one PDF, DOCX, TXT, or Markdown file up to 5 MB. File type, file signature, filename length, and extracted text length are validated.
+- **Account deletion:** Settings → Account → Delete account permanently deletes the user's profile, resume, criteria, tracked jobs, activity, interview sessions, search history, and password-reset codes. Shared job records may remain when referenced by other users.
+
 ## Pages
 - **Login**: email + password, Google, sign up, forgot password (email OTP)
 - **Dashboard**: stats, jobs-over-time chart, status donut, recent activity, "Search now"
@@ -63,7 +70,7 @@ Privacy: free tiers may use your prompts to improve the provider's models, and y
 ## Search methods (toggles)
 Two independent switches, in **Settings → Job criteria → Where to search** (used by the hourly search) and as chips on **Jobs in market** (used for that search only):
 - **Job feeds**: the sources in the table below. Real postings with working links.
-- **AI web search** *(experimental)*: Gemini searches Google. Every result must open a real public page that mentions the job title, otherwise it is dropped, so expect fewer but more trustworthy results. It needs `GEMINI_API_KEY`, uses your Gemini limit, and is capped by `AI_SEARCH_MAX_PER_DAY` (default 10). Google Search is not available on every Gemini plan or model; the free tier's access is unclear, so test it. If you see an error, try `GEMINI_SEARCH_MODEL=gemini-2.5-flash-lite` or turn the switch off. Pages that need a login or heavy JavaScript (LinkedIn, Naukri) will usually fail the check.
+- **AI web search** *(experimental)*: Gemini searches Google. Every result must open a real public page that mentions the job title, otherwise it is dropped, so expect fewer but more trustworthy results. It needs `GEMINI_API_KEY`, uses your Gemini limit, and is capped by `AI_SEARCH_MAX_PER_DAY` (default 10). Google Search is not available on every Gemini plan or model; the free tier's access is unclear, so test it. If you see an error, try `GEMINI_SEARCH_MODEL=gemini-3.8-flash` or turn the switch off. Pages that need a login or heavy JavaScript (LinkedIn, Naukri) will usually fail the check.
 
 If you already ran `npm run migrate` before, run it again to add the two new settings.
 
