@@ -12,10 +12,11 @@ export const config = {
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
   databaseUrl: required('DATABASE_URL'),
   jwtSecret: required('JWT_SECRET'),
-  aiProvider: (process.env.AI_PROVIDER || 'gemini').toLowerCase() as 'gemini' | 'mistral',
   geminiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
   geminiSearchModel: process.env.GEMINI_SEARCH_MODEL || 'gemini-3.8-flash', // model used for Google Search grounding
+  groqKey: process.env.GROQ_API_KEY || '',
+  groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
   aiSearchMaxPerDay: Number(process.env.AI_SEARCH_MAX_PER_DAY || 10),
   mistralKey: process.env.MISTRAL_API_KEY || '',
   mistralModel: process.env.MISTRAL_MODEL || 'mistral-small-latest',

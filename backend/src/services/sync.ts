@@ -3,6 +3,7 @@ import { config } from '../config';
 import { RawJob } from './adzuna';
 import { searchJobs } from './jobSources';
 import { scoreMatch, tailorResume, CriteriaForAI } from './ai';
+import { scoreAtsMatch } from './ats';
 
 const running = new Set<string>();
 export const isSyncing = (userId: string) => running.has(userId);
@@ -15,7 +16,7 @@ export async function upsertJob(j: RawJob): Promise<string> {
   const { rows } = await query<{ id: string }>(
     `INSERT INTO jobs(source,external_id,title,company,location,description,url,salary_min,salary_max,contract_time,category,posted_at)
      VALUES($12,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-     ON CONFLICT (source, external_id) DO UPDATE SET title = EXCLUDED.title RETURNING id`,
+    ON CONFLICT (source, external_id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description RETURNING id`,
     [j.externalId, j.title, j.company, j.location, j.description, j.url, j.salaryMin, j.salaryMax, j.contractTime, j.category, j.postedAt, j.source],
   );
   return rows[0].id;
@@ -31,12 +32,14 @@ export async function tailorForUserJob(userJobId: string) {
   const r = rows[0];
   if (!r?.resume_text) throw new Error('Upload your resume first.');
   const text = await tailorResume(r.resume_text, r);
+  const atsMatch = scoreAtsMatch(text, r.title, r.description ?? '');
   await query(
     `UPDATE user_jobs SET tailored_resume=$2, tailored_at=now(),
        status = CASE WHEN status='applied' THEN status ELSE 'ready' END WHERE id=$1`,
     [userJobId, text],
   );
   await logActivity(r.user_id, 'tailored', `Tailored resume for ${r.title} at ${r.company}`);
+  return { tailoredResume: text, atsMatch };
 }
 
 export async function syncForUser(userId: string) {

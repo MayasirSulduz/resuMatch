@@ -18,7 +18,8 @@ export type MatchJob = {
   title: string; company: string; location: string; url: string;
   salaryMin: number | null; salaryMax: number | null; contractTime: string | null; postedAt: string | null;
 };
-export type MatchDetail = MatchJob & { description: string; tailoredResume: string | null };
+export type AtsMatch = { score: number; matchedKeywords: string[]; missingKeywords: string[] };
+export type MatchDetail = MatchJob & { description: string; tailoredResume: string | null; atsMatch: AtsMatch | null };
 
 export type MarketJob = {
   source: string; externalId: string; title: string; company: string; location: string; description: string; url: string;

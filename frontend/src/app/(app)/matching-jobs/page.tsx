@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Building2, Download, ExternalLink, MapPin, RefreshCw, Save, X } from 'lucide-react';
 import { api, downloadResumePdf, errMsg } from '@/lib/api';
 import { salary, sourceLabel, timeAgo } from '@/lib/format';
-import type { MatchDetail, MatchJob } from '@/lib/types';
+import type { AtsMatch, MatchDetail, MatchJob } from '@/lib/types';
 import { Badge, Button, Card, Empty, ErrorNote, LinkButton, PageHeader, ScoreRing, Spinner, StatusBadge } from '@/components/ui';
 
 const TABS = [
@@ -139,16 +139,28 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Button tone="sky" loading={busy === 'tailor'} onClick={() => run('tailor', async () => {
-              const r = await api<{ tailoredResume: string; status: MatchDetail['status'] }>(`/jobs/matches/${id}/tailor`, { method: 'POST' });
-              setJob({ ...job, hasResume: true, tailoredResume: r.tailoredResume, status: r.status }); setDraft(r.tailoredResume);
+              const r = await api<{ tailoredResume: string; status: MatchDetail['status']; atsMatch: AtsMatch }>(`/jobs/matches/${id}/tailor`, { method: 'POST' });
+              setJob({ ...job, hasResume: true, tailoredResume: r.tailoredResume, status: r.status, atsMatch: r.atsMatch }); setDraft(r.tailoredResume);
             })}><RefreshCw className="h-4 w-4" /> {job.hasResume ? 'Regenerate' : 'Generate resume'}</Button>
             {dirty && (
               <Button tone="mint" loading={busy === 'save'} onClick={() => run('save', async () => {
-                await api(`/jobs/matches/${id}`, { method: 'PATCH', body: { tailoredResume: draft } }); setJob({ ...job, tailoredResume: draft });
+                const r = await api<{ atsMatch: AtsMatch }>(`/jobs/matches/${id}`, { method: 'PATCH', body: { tailoredResume: draft } });
+                setJob({ ...job, tailoredResume: draft, atsMatch: r.atsMatch });
               })}><Save className="h-4 w-4" /> Save edits</Button>
             )}
             <span className="text-xs font-semibold text-ink-mute">Review before you send. The AI only uses facts from your resume.</span>
           </div>
+          {job.atsMatch && (
+            <section aria-label="Estimated ATS keyword match" className="clay clay-sm clay-white space-y-2 !rounded-xl p-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-extrabold">Estimated ATS keyword match</h3>
+                <p className="text-sm font-extrabold text-ink">{job.atsMatch.score}%</p>
+              </div>
+              <p className="text-xs font-medium text-ink-mute">An estimate of keyword overlap with this job description, not a score from an employer's ATS.</p>
+              {job.atsMatch.matchedKeywords.length > 0 && <p className="text-xs"><span className="font-bold">Matched: </span>{job.atsMatch.matchedKeywords.join(', ')}</p>}
+              {job.atsMatch.missingKeywords.length > 0 && <p className="text-xs"><span className="font-bold">Not found: </span>{job.atsMatch.missingKeywords.join(', ')}</p>}
+            </section>
+          )}
         </div>
       )}
     </Card>

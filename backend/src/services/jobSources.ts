@@ -52,7 +52,7 @@ async function arbeitnow(q: SearchQuery): Promise<Result> {
       for (const r of data.data ?? []) {
         out.push({
           source: 'arbeitnow', externalId: String(r.slug), title: stripHtml(r.title ?? ''), company: r.company_name ?? 'Unknown company',
-          location: `${r.location ?? ''}${r.remote ? ' (Remote)' : ''}`.trim(), description: stripHtml(r.description ?? '').slice(0, 4000),
+          location: `${r.location ?? ''}${r.remote ? ' (Remote)' : ''}`.trim(), description: stripHtml(r.description ?? ''),
           url: r.url ?? '', salaryMin: null, salaryMax: null, contractTime: (r.job_types ?? [])[0] ?? null, category: (r.tags ?? [])[0] ?? null,
           postedAt: r.created_at ? new Date(r.created_at * 1000).toISOString() : null,
         });
@@ -73,7 +73,7 @@ async function remotive(q: SearchQuery): Promise<Result> {
     const data: any = await res.json();
     return (data.jobs ?? []).map((r: any): RawJob => ({
       source: 'remotive', externalId: String(r.id), title: stripHtml(r.title ?? ''), company: r.company_name ?? 'Unknown company',
-      location: r.candidate_required_location || 'Remote', description: stripHtml(r.description ?? '').slice(0, 4000), url: r.url ?? '',
+      location: r.candidate_required_location || 'Remote', description: stripHtml(r.description ?? ''), url: r.url ?? '',
       salaryMin: null, salaryMax: null, contractTime: r.job_type ?? null, category: r.category ?? null, postedAt: r.publication_date ?? null,
     }));
   });

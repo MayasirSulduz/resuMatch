@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth';
 import { asyncHandler, HttpError } from '../middleware/errors';
 import { searchJobs } from '../services/jobSources';
 import { scoreMatch } from '../services/ai';
+import { scoreAtsMatch } from '../services/ats';
 import { resumeToPdf } from '../services/pdf';
 import { isSyncing, logActivity, syncForUser, tailorForUserJob, upsertJob } from '../services/sync';
 import { marketSearchLimit, pdfLimit, scoreAndTailorLimit, searchNowLimit, tailorLimit } from '../middleware/limits';
@@ -38,15 +39,18 @@ jobsRouter.get('/matches/:id', asyncHandler(async (req, res) => {
     [req.params.id, req.userId],
   );
   if (!rows[0]) throw new HttpError(404, 'Job not found');
-  res.json(rows[0]);
+  const atsMatch = rows[0].tailoredResume
+    ? scoreAtsMatch(rows[0].tailoredResume, rows[0].title, rows[0].description ?? '')
+    : null;
+  res.json({ ...rows[0], atsMatch });
 }));
 
 jobsRouter.post('/matches/:id/tailor', tailorLimit, asyncHandler(async (req, res) => {
   const own = await query('SELECT 1 FROM user_jobs WHERE id=$1 AND user_id=$2', [req.params.id, req.userId]);
   if (!own.rowCount) throw new HttpError(404, 'Job not found');
-  await tailorForUserJob(req.params.id);
+  const tailored = await tailorForUserJob(req.params.id);
   const { rows } = await query('SELECT tailored_resume AS "tailoredResume", status FROM user_jobs WHERE id=$1', [req.params.id]);
-  res.json(rows[0]);
+  res.json({ ...rows[0], atsMatch: tailored.atsMatch });
 }));
 
 jobsRouter.patch('/matches/:id', asyncHandler(async (req, res) => {
@@ -61,7 +65,13 @@ jobsRouter.patch('/matches/:id', asyncHandler(async (req, res) => {
   );
   if (!rows[0]) throw new HttpError(404, 'Job not found');
   if (body.status === 'applied') await logActivity(req.userId!, 'applied', `Marked applied: ${rows[0].title} at ${rows[0].company}`);
-  res.json({ ok: true, status: rows[0].status });
+  const description = body.tailoredResume !== undefined
+    ? (await query('SELECT description FROM jobs WHERE id=(SELECT job_id FROM user_jobs WHERE id=$1)', [req.params.id])).rows[0]?.description ?? ''
+    : '';
+  const atsMatch = body.tailoredResume !== undefined
+    ? scoreAtsMatch(body.tailoredResume, rows[0].title, description)
+    : null;
+  res.json({ ok: true, status: rows[0].status, atsMatch });
 }));
 
 jobsRouter.get('/matches/:id/resume.pdf', pdfLimit, asyncHandler(async (req, res) => {

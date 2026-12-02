@@ -26,7 +26,7 @@ resumatch/
 ## 2. Run the backend
 ```bash
 cd backend
-cp .env.example .env        # fill in DATABASE_URL, JWT_SECRET, AI_PROVIDER + its key, and JOOBLE_API_KEY if you have one
+cp .env.example .env        # fill in DATABASE_URL, JWT_SECRET, at least one AI provider key, and JOOBLE_API_KEY if you have one
 npm install
 npm run migrate             # creates the tables in Neon
 npm run dev                 # API on :4000
@@ -51,6 +51,9 @@ Open http://localhost:3000, create an account, then **Settings**: upload your re
 
 Free-tier limits: free AI plans cap requests per minute and per day. The app spaces out its AI calls (`AI_MIN_INTERVAL_MS`) and retries on 429 errors. If you hit daily limits, lower `MAX_SCORE_PER_RUN` / `MAX_TAILOR_PER_RUN`. Check your current limits in Google AI Studio or the Mistral console.
 Privacy: free tiers may use your prompts to improve the provider's models, and your resume is sent in those prompts. Read each provider's current data terms, or use a paid plan if that matters to you.
+
+### AI provider fallback
+Set `GEMINI_API_KEY`, `GROQ_API_KEY`, and `MISTRAL_API_KEY` to enable automatic fallback for match scoring, tailored resumes, and interview practice. Resumatch tries providers in this order: **Gemini → Groq → Mistral**. It skips a provider without a key and switches when a provider is unavailable, rate-limited, or returns an upstream error. AI web search remains Gemini-only because it requires Google Search grounding.
 
 ## Security
 - Keep credentials only in ignored environment files. Never commit `backend/.env`, `frontend/.env.local`, or Google OAuth client-secret downloads.
